@@ -1,11 +1,47 @@
+#include "net.h"
+
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <errno.h>
+#include <poll.h>
 
 #define SERVER_IP_ADDRESS "127.0.0.1"
+
+//READ ONE CHUNK FROM A SOCKET AND FORWARD IT TO ANOTHER
+static int forward_once(int from_fd, int to_fd) {
+	/*
+		code '1' when bytes are successfully sent
+		code '-1' in case of a read or send error
+		code 0 at end of input stream
+	*/
+	char buffer[1024];
+	
+	ssize_t bytes_read;
+	do {
+		bytes_read = read(from_fd, buffer, sizeof buffer);
+	} while (bytes_read == -1 && errno == EINTR);
+
+	if (bytes_read == -1) {
+		perror("read");
+		return -1;
+	}
+
+	if (bytes_read == 0) {
+			return 0;
+		}
+
+	size_t length = (size_t)bytes_read;
+
+	int result = send_all(to_fd, buffer, length);
+	if (result == -1) {
+		return -1;
+	}
+
+	return 1;
+}
 
 int main(void) {
 
@@ -60,49 +96,12 @@ int main(void) {
 	}
 	printf("Second client connected. fd = %d\n", second_client_fd);
 
-	//MESSAGE TRANSFER
-	int status = 1;
-    char buffer[1024];
-
-    ssize_t bytes_read;
-    do {
-        bytes_read = read(first_client_fd, buffer, sizeof buffer);
-    } while (bytes_read == -1 && errno == EINTR);
-
-    if (bytes_read == -1) {
-        perror("read from first client");
-        goto cleanup;
-    }
-
-    size_t length = (size_t)bytes_read;
-    size_t sent_total = 0;
-
-    while (sent_total < length) {
-        ssize_t sent = send(second_client_fd, buffer + sent_total,
-                            length - sent_total, MSG_NOSIGNAL);
-
-        if (sent == -1) {
-            if (errno == EINTR) {
-                continue;
-            }
-            perror("send to second client");
-            goto cleanup;
-        }
-
-        if (sent == 0) {
-            fputs("send made no progress\n", stderr);
-            goto cleanup;
-        }
-
-        sent_total += (size_t)sent;
-    }
-
-    status = 0;
-
-cleanup:
-    close(first_client_fd);
-    close(second_client_fd);
-    close(fd);
-    return status;
-}
+	int result = forward_once(first_client_fd, second_client_fd);
+	
+	close(first_client_fd);
+	close(second_client_fd);
+	close(fd);
+	
+	return result == -1 ? 1 : 0;
+} 
 
