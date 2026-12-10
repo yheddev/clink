@@ -10,7 +10,7 @@
 
 #define SERVER_IP_ADDRESS "127.0.0.1"
 
-//READ ONE CHUNK FROM A SOCKET AND FORWARD IT TO ANOTHER
+// READ ONE CHUNK FROM A SOCKET AND FORWARD IT TO ANOTHER
 static int forward_once(int from_fd, int to_fd) {
 	/*
 	 * Returns 1 after successfully forwarding a chunk of data.
@@ -43,7 +43,7 @@ static int forward_once(int from_fd, int to_fd) {
 	return 1;
 }
 
-//RELAY DATA BETWEEN TWO CONNECTED CLIENTS
+// RELAY DATA BETWEEN TWO CONNECTED CLIENTS
 static int relay_clients(int first_fd, int second_fd)
 {
 	/*
@@ -96,7 +96,7 @@ static int relay_clients(int first_fd, int second_fd)
 
 int main(void) {
 
-	//SETTING UP THE SERVER
+	// SETTING UP THE SERVER
 	int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (listen_fd == -1){
 		perror("socket");
@@ -128,7 +128,7 @@ int main(void) {
 	
 	puts("Waiting for connections");
 
-	//FIRST CLIENT	
+	// FIRST CLIENT	
 	int first_client_fd = accept(listen_fd, NULL, NULL);
 	if (first_client_fd == -1) {
 	    perror("accept first client");
@@ -137,7 +137,7 @@ int main(void) {
 	}
 	printf("First client connected. fd = %d\n", first_client_fd);
 
-	//SECOND CLIENT
+	// SECOND CLIENT
 	int second_client_fd = accept(listen_fd, NULL, NULL);
 	if (second_client_fd == -1) {
 	    perror("accept second client");
